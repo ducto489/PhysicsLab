@@ -15,24 +15,26 @@ static SoftBody preset(const std::string &scenario, size_t n, double stiffness) 
         return {std::move(p), std::move(springs)};
     }
     double spacing = 3.0 / (n - 1);
-    size_t count = scenario == "cloth" ? n * n : n;
+    const bool cloth = scenario == "cloth";
+    const double top = cloth ? 4.35 : 4.5;
+    size_t count = cloth ? n * n : n;
     double mass = 12.8 / count;
-    for (size_t j = 0; j < (scenario == "cloth" ? n : 1); ++j)
+    for (size_t j = 0; j < (cloth ? n : 1); ++j)
         for (size_t i = 0; i < n; ++i)
-            p.emplace_back(mass, Vec2{-1.5 + spacing * i, 4.5 - spacing * j},
-                           j == 0 && (i == 0 || (scenario == "cloth" && i + 1 == n)));
+            p.emplace_back(mass, Vec2{-1.5 + spacing * i, top - spacing * j},
+                           j == 0 && (i == 0 || (cloth && i + 1 == n)));
     auto link = [&](size_t a, size_t b, double scale, SpringKind kind) {
         springs.emplace_back(a, b, (p[b].position() - p[a].position()).norm(), stiffness * scale,
                              kind);
     };
-    for (size_t j = 0; j < (scenario == "cloth" ? n : 1); ++j)
+    for (size_t j = 0; j < (cloth ? n : 1); ++j)
         for (size_t i = 0; i < n; ++i) {
             size_t k = j * n + i;
             if (i + 1 < n)
                 link(k, k + 1, 1, SpringKind::Structural);
             if (i + 2 < n)
                 link(k, k + 2, .2, SpringKind::Bend);
-            if (scenario == "cloth") {
+            if (cloth) {
                 if (j + 1 < n)
                     link(k, k + n, 1, SpringKind::Structural);
                 if (j + 2 < n)

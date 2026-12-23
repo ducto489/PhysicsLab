@@ -117,3 +117,5 @@ Known limits: desktop packaging and Windows native builds are untested; font loc
 The main deliverable is a rendered scientific animation/MP4. Figures use a white canvas, black text and labeled axes with numerical ticks, equal x/y scales for pendulums, and conventional blue/orange series colors. The experiment title is above the plot; the separation/angle history is below. Runtime FPS, run/pause state, speed indicators, branding and keyboard legends have been removed from the figure. Method, dt, simulation time and energy diagnostics remain as scientific context. There is no Matplotlib runtime dependency; the appearance follows conventional scientific plotting while SFML renders the C++ states.
 
 `--capture-dir` and single `--screenshot` commands use an offscreen RenderTexture with a real graphics context, so no interactive window is created. The optional live preview and its shortcuts remain for internal inspection. Physics, CSV formats and fixed-step scheduling are unchanged. Latest video: `output/chaos/demo-white.mp4`.
+
+The public double-pendulum demo uses 50 FPS with RK4 and dt = 0.005 s, advancing exactly four solver steps between video frames.

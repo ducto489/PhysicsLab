@@ -1,16 +1,9 @@
 #include "ChaosView.hpp"
 #include <algorithm>
-#include <iomanip>
-#include <sstream>
 namespace lab {
 // Conventional scientific-plot colors on a white figure.
 static const sf::Color blue(31, 119, 180), orange(255, 127, 14), ink(30, 30, 30),
     gray(100, 100, 100);
-static std::string number(double x, int precision = 3) {
-    std::ostringstream out;
-    out << std::setprecision(precision) << x;
-    return out.str();
-}
 ChaosView::ChaosView() {
     vertices_.reserve(10000);
 }
@@ -88,10 +81,10 @@ void ChaosView::draw(sf::RenderTarget &target, const ChaosSimulation &s, bool tr
                    : paired ? "Double pendulum: sensitivity to initial conditions"
                             : "Simple pendulum",
                    640, 18, 26);
-    figure_.annotation(target,
-                       s.method() + "   |   dt = " + number(s.dt()) +
-                           "   |   t = " + number(s.time(), 5) + (lorenz ? "" : " s"),
-                       "rk4   |   dt = 0.005   |   t = 000.000 s", 640, 56, 17, gray);
+    figure_.center(target, s.method() + "   |   dt = " + figureFixed(s.dt(), 5),
+                   640, 56, 17, gray);
+    figure_.metric(target, lorenz ? "Time" : "Time (s)", figureFixed(s.time(), 2),
+                   1025, 1160, 56, 17, gray);
     if (lorenz) {
         figure_.center(target, "sigma = 10, rho = 28, beta = 8/3; initial state (1, 1, 1)", 640, 91,
                        17, gray);
@@ -108,7 +101,7 @@ void ChaosView::draw(sf::RenderTarget &target, const ChaosSimulation &s, bool tr
     }
     if (paired) {
         figure_.center(target, "Reference", 340, 96, 19, blue);
-        figure_.center(target, "Perturbed: delta theta1 = " + number(s.delta()) + " rad", 940, 96,
+        figure_.center(target, "Perturbed: delta theta1 = " + figureScientific(s.delta(), 2) + " rad", 940, 96,
                        19, orange);
         figure_.axes(target, {{186, 132}, {308, 308}}, -2.2, 2.2, -2.2, 2.2, "x (m)", "y (m)", 4,
                      4);
@@ -116,18 +109,20 @@ void ChaosView::draw(sf::RenderTarget &target, const ChaosSimulation &s, bool tr
                      4);
         pendulum(target, s, false, {340, 286}, blue, trails);
         pendulum(target, s, true, {940, 286}, orange, trails);
-        figure_.text(target, "|E - E0| / E_scale = " + number(s.energyError()), 186, 505, 16, gray);
-        figure_.text(target, "|E - E0| / E_scale = " + number(s.energyError(true)), 786, 505, 16,
-                     gray);
+        figure_.metric(target, "|E - E0| / E_scale", figureScientific(s.energyError(), 2),
+                       186, 494, 505, 16, gray);
+        figure_.metric(target, "|E - E0| / E_scale", figureScientific(s.energyError(true), 2),
+                       786, 1094, 505, 16, gray);
     } else {
         figure_.axes(target, {{186, 132}, {308, 308}}, -2.2, 2.2, -2.2, 2.2, "x (m)", "y (m)", 4,
                      4);
         pendulum(target, s, false, {340, 286}, blue, trails);
         figure_.text(target, "m = 1 kg, L = 1 m, g = 9.81 m/s^2", 720, 163, 18);
-        figure_.text(target, "theta = " + number(s.state()[0], 5) + " rad", 720, 215, 18);
-        figure_.text(target, "omega = " + number(s.state()[1], 5) + " rad/s", 720, 253, 18);
-        figure_.text(target, "E = " + number(s.energy(), 6) + " J", 720, 291, 18);
-        figure_.text(target, "|E - E0| / (mgL) = " + number(s.energyError()), 720, 343, 18);
+        figure_.metric(target, "Theta (rad)", figureFixed(s.state()[0], 4), 720, 1050, 215);
+        figure_.metric(target, "Omega (rad/s)", figureFixed(s.state()[1], 4), 720, 1050, 253);
+        figure_.metric(target, "Energy (J)", figureFixed(s.energy(), 4), 720, 1050, 291);
+        figure_.metric(target, "|E - E0| / (mgL)", figureScientific(s.energyError(), 2),
+                       720, 1050, 343);
     }
     constexpr float left = 135, right = 1160, top = 550, bottom = 650;
     double start = history_.empty() ? 0 : history_.front().time,

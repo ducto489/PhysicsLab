@@ -9,6 +9,19 @@ static std::string number(double x) {
     o << std::setprecision(3) << x;
     return o.str();
 }
+std::string figureFixed(double value, int decimals) {
+    std::ostringstream out;
+    out << std::fixed << std::setprecision(decimals) << value;
+    auto formatted = out.str();
+    if (formatted.front() == '-' && formatted.find_first_not_of("0.", 1) == std::string::npos)
+        formatted.erase(0, 1);
+    return formatted;
+}
+std::string figureScientific(double value, int decimals) {
+    std::ostringstream out;
+    out << std::scientific << std::setprecision(decimals) << value;
+    return out.str();
+}
 Figure::Figure() {
     if (!font_.openFromFile(std::string(PHYSICSLAB_ASSETS) + "/DejaVuSans.ttf"))
         throw std::runtime_error("Cannot load bundled font");
@@ -35,6 +48,16 @@ void Figure::annotation(sf::RenderTarget &target, const std::string &value,
     auto bounds = label.getLocalBounds();
     float left = std::round(centerX - bounds.position.x - bounds.size.x / 2);
     text(target, value, left, y, size, color);
+}
+void Figure::metric(sf::RenderTarget &target, const std::string &label, const std::string &value,
+                    float labelX, float valueRight, float y, unsigned size, sf::Color color) {
+    text(target, label, labelX, y, size, color);
+    sf::Text number(font_, value, size);
+    // Align by pen advance so the decimal point stays fixed as digits change.
+    const auto end = number.findCharacterPos(value.size());
+    number.setPosition({std::round(valueRight - end.x), std::round(y)});
+    number.setFillColor(color);
+    target.draw(number);
 }
 void Figure::line(sf::RenderTarget &target, sf::Vector2f a, sf::Vector2f b, sf::Color color) {
     sf::Vertex v[] = {sf::Vertex{a, color}, sf::Vertex{b, color}};

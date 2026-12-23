@@ -3,6 +3,7 @@
 #include "app/FigureRunner.hpp"
 #include "graphics/Figure.hpp"
 #include <algorithm>
+#include <cmath>
 #include <deque>
 namespace lab {
 class SoftView {
@@ -36,26 +37,21 @@ class SoftView {
         }
     }
     void draw(sf::RenderTarget &target, const SoftSimulation &s) {
-        auto num = [](double x) {
-            std::ostringstream o;
-            o << std::setprecision(5) << x;
-            return o.str();
-        };
         target.clear(sf::Color::White);
         figure_.center(target,
                        s.scenario() == "spring" ? "Oscillation of a mass on a spring"
                        : s.scenario() == "rope" ? "Mass-spring rope under gravity and wind"
                                                 : "Pinned mass-spring sheet under gravity and wind",
                        640, 20, 26);
-        figure_.annotation(
-            target,
-            "Semi-implicit Euler   |   dt = " + num(s.dt()) + " s   |   substep = " +
-                num(s.dt() / s.substeps()) + " s   |   t = " + num(s.time()) + " s",
-            "Semi-implicit Euler   |   dt = 0.005 s   |   substep = 0.001 s   |   t = 000.000 s",
-            640, 63, 17);
         figure_.center(target,
-                       "k = " + num(s.stiffness()) + " N/m   |   drag rate = " + num(s.damping()) +
-                           " /s   |   wind scale = " + num(s.wind()) + " m/s^2",
+                       "Semi-implicit Euler   |   dt = " + figureFixed(s.dt(), 5) +
+                           " s   |   substep = " + figureFixed(s.dt() / s.substeps(), 5) + " s",
+                       640, 63, 17);
+        figure_.metric(target, "Time (s)", figureFixed(s.time(), 2), 1030, 1190, 63, 17);
+        figure_.center(target,
+                       "k = " + figureFixed(s.stiffness(), 1) + " N/m   |   drag rate = " +
+                           figureFixed(s.damping(), 2) + " /s   |   wind scale = " +
+                           figureFixed(s.wind(), 2) + " m/s^2",
                        640, 94, 16);
         const bool rope = s.scenario() == "rope";
         scale_ = rope ? 75.f : 90.f;
@@ -87,22 +83,37 @@ class SoftView {
             vertices_.push_back({screen(p[spring.b].position()), color});
         }
         target.draw(vertices_.data(), vertices_.size(), sf::PrimitiveType::Lines);
-        for (const auto &particle : p)
-            if (particle.pinned() || s.scenario() != "cloth") {
+        const bool cloth = s.scenario() == "cloth";
+        const sf::Color contactColor(193, 82, 22);
+        int contactNodes = 0;
+        for (const auto &particle : p) {
+            bool touchesCircle = false;
+            if (cloth && !particle.pinned()) {
+                const auto &circle = s.circle();
+                const double distance = (particle.position() - circle.center()).norm();
+                touchesCircle = std::abs(distance - (circle.radius() + s.radius())) < 1e-9;
+                contactNodes += touchesCircle;
+            }
+            if (!cloth || particle.pinned() || touchesCircle) {
                 float radius = particle.pinned() ? 4 : 3;
                 sf::CircleShape dot(radius);
                 dot.setOrigin({radius, radius});
                 dot.setPosition(screen(particle.position()));
                 dot.setFillColor(particle.pinned() ? sf::Color(20, 20, 20)
+                                 : touchesCircle   ? contactColor
                                                    : sf::Color(31, 119, 180));
                 target.draw(dot);
             }
-        figure_.text(target, "Particles: " + std::to_string(p.size()), 830, 170, 18);
-        figure_.text(target, "Springs: " + std::to_string(s.body().springs().size()), 830, 207, 18);
-        figure_.text(target, "Mechanical energy = " + num(s.energy()) + " J", 830, 259, 17);
-        figure_.text(target, "Max |strain| = " + num(s.body().maxStrain()), 830, 299, 17);
-        if (s.scenario() != "spring")
-            figure_.text(target, "Wind, drag and contact exchange energy", 830, 342, 15);
+        }
+        figure_.metric(target, "Particles", std::to_string(p.size()), 830, 1190, 170);
+        figure_.metric(target, "Springs", std::to_string(s.body().springs().size()), 830, 1190, 207);
+        figure_.metric(target, "Mechanical energy (J)", figureFixed(s.energy(), 2),
+                       830, 1190, 259, 17);
+        figure_.metric(target, "Max |strain|", figureFixed(s.body().maxStrain(), 3),
+                       830, 1190, 299, 17);
+        if (cloth)
+            figure_.metric(target, "Nodes touching cylinder", std::to_string(contactNodes),
+                           830, 1190, 342, 17, contactColor);
         constexpr float left = 850, right = 1190, top = 450, bottom = 600;
         double start = history_.empty() ? 0 : history_.front().time,
                end = std::max(20.0, std::ceil(s.time() / 10) * 10),
@@ -122,7 +133,8 @@ class SoftView {
         figure_.center(target,
                        s.scenario() == "spring"
                            ? "Fixed anchor in black; elastic spring with a point mass"
-                           : "Black nodes are pinned; fixed floor and circle; no self-contact",
+                       : cloth ? "Black: pinned corners    Orange: nodes at cylinder contact"
+                               : "Black: pinned endpoint    Gray: floor and fixed cylinder",
                        640, 679, 16);
     }
 };

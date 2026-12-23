@@ -28,15 +28,9 @@ class GravityView {
                        : s.scenario() == "ring" ? "Low-mass bodies orbiting a central mass"
                                                 : "Solar-like three-body system (not an ephemeris)",
                        640, 20, 26);
-        auto num = [](double n) {
-            std::ostringstream o;
-            o << std::setprecision(5) << n;
-            return o.str();
-        };
-        figure_.annotation(target,
-                           s.method() + "   |   G = 1   |   dt = " + num(s.dt()) +
-                               "   |   t = " + num(s.time()),
-                           "verlet   |   G = 1   |   dt = 0.005   |   t = 000.000", 640, 61, 17);
+        figure_.center(target, s.method() + "   |   G = 1   |   dt = " + figureFixed(s.dt(), 5),
+                       640, 61, 17);
+        figure_.metric(target, "Time", figureFixed(s.time(), 2), 960, 1200, 61, 17);
         figure_.axes(target, {{388, 128}, {504, 504}}, -2.1, 2.1, -2.1, 2.1, "x (scaled length)",
                      "y (scaled length)", 4, 4);
         const sf::Color colors[] = {sf::Color(31, 119, 180), sf::Color(255, 127, 14),
@@ -55,9 +49,11 @@ class GravityView {
             dot.setFillColor(color);
             target.draw(dot);
         }
-        figure_.text(target, "|E - E0| / |E0| = " + num(s.energyError()), 960, 202, 16);
-        figure_.text(target, "|P| = " + num(s.momentum().norm()), 960, 242, 16);
-        figure_.text(target, "Lz = " + num(s.angularMomentum()), 960, 282, 16);
+        figure_.metric(target, "|E - E0| / |E0|", figureScientific(s.energyError(), 2),
+                       960, 1200, 202, 16);
+        figure_.metric(target, "|P|", figureScientific(s.momentum().norm(), 2),
+                       960, 1200, 242, 16);
+        figure_.metric(target, "Lz", figureFixed(s.angularMomentum(), 6), 960, 1200, 282, 16);
     }
 };
 int runGravityFigure(int argc, char **argv) {

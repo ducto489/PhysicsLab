@@ -26,7 +26,7 @@ All five modules are implemented. See [architecture](docs/architecture.md) for t
 
 ![WaveLab — actual Colab SFML render](media/wave/slits.png)
 
-![SoftLab — actual Colab SFML render](media/softbody/cloth.png)
+![SoftLab — orange nodes at cylinder contact](media/softbody/cloth-contact.png)
 
 SoftLab figures: [isolated spring](media/softbody/spring.png), [rope](media/softbody/rope.png).
 
@@ -34,7 +34,7 @@ Additional Wave figures: [pulse](media/wave/pulse.png), [two coherent sources](m
 
 Selected additional figures: [binary](media/gravity/binary.png), [free packet](media/quantum/free.png), [box eigenstate](media/quantum/box.png), [reviewed double pendulum](media/chaos/double-reviewed.png), [Lorenz](media/chaos/lorenz.png).
 
-Mechanics demos (H.264, 1280×720, 30 FPS): [ChaosLab, 30 s](https://github.com/ducto489/PhysicsLab/releases/download/mechanics-demo/ChaosLab.mp4), [GravLab, 20 s](https://github.com/ducto489/PhysicsLab/releases/download/mechanics-demo/GravLab.mp4), and [SoftLab, 20 s](https://github.com/ducto489/PhysicsLab/releases/download/mechanics-demo/SoftLab.mp4). SFML renders the C++ simulation states in each video.
+Mechanics demos (H.264, 1280×720, 50 FPS): [ChaosLab, 30 s](https://github.com/ducto489/PhysicsLab/releases/download/mechanics-demo-v2/ChaosLab.mp4), [GravLab, 20 s](https://github.com/ducto489/PhysicsLab/releases/download/mechanics-demo-v2/GravLab.mp4), and [SoftLab, 20 s](https://github.com/ducto489/PhysicsLab/releases/download/mechanics-demo-v2/SoftLab.mp4). SFML renders the C++ simulation states in each video.
 
 ## Build without graphics first
 
@@ -119,7 +119,7 @@ An optional window preview remains available with no figure UI/legend:
 
 Preview keys: Space pause, N one dt while paused, R reset, Escape quit. Gravity additionally supports I to switch Euler/Verlet and reset. Chaos retains its earlier 1/2/3, I, D, T, +/- and S shortcuts. Parameters/presets are chosen through CLI arguments; no general slider interface is intended. Invalid/nonfinite physics is reported rather than silently clamped.
 
-Changing time/diagnostic annotations use a fixed left edge estimated from a representative centered label. They are never recentered on each frame. Render textures request 4× MSAA for moving lines; actual support depends on the graphics driver. Phase 1 rods use a constant-width rectangle rather than overlapping pixel strokes. The reviewed Phase 1 MP4 was rendered locally; the older Colab figures/videos above remain historical artifacts.
+In the three mechanics demos, annotation labels and numeric columns have fixed positions. Time is shown to two decimal places, and small errors use scientific notation with two decimal places in the mantissa. The demos capture one frame every four 0.005 s solver steps. Render textures request 4× MSAA; support depends on the graphics driver.
 
 ## Verification and Colab execution
 

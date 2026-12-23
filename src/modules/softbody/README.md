@@ -47,7 +47,7 @@ For wind/damped/contact presets, this energy is **not expected to be conserved**
 
 - `spring`: anchor (-1,2.5), bob (.2,2.5), m=1 kg, l0=1 m, k=40 N/m; gravity, damping and wind default to zero. The equilibrium x is zero and initial extension is .2 m. Analytic small/one-dimensional oscillation period `2*pi*sqrt(m/k)` is .993459 s.
 - `rope`: 16 particles initially horizontal from x=-1.5 to 1.5 at y=4.5; first node pinned. Nearest-neighbor and weaker two-hop springs; gravity/wind/damping and contact active.
-- `cloth`: 16×16 particles on a 3×3 m vertical sheet, top edge at y=4.5, pinned at the two upper corners. Nearest links use k=300 N/m, both diagonal directions .7*k, two-hop links .2*k. There are 256 particles and 1378 springs. Total mass is 12.8 kg; per-node mass is total/count. Default gamma=1.5/s, A=4 m/s².
+- `cloth`: 16×16 particles on a 3×3 m vertical sheet, top edge at y=4.35, pinned at the two upper corners. Its initial lower edge is at y=1.35, giving 0.03 m clearance above the cylinder after accounting for particle radius. Nearest links use k=300 N/m, both diagonal directions .7*k, two-hop links .2*k. There are 256 particles and 1378 springs. Total mass is 12.8 kg; per-node mass is total/count. Default gamma=1.5/s, A=4 m/s².
 
 Optional 30×30 uses the same 3×3 m size and total mass, with h=.0005 s (`--substeps 10`). This is the largest implemented/tested resolution, not a claim that larger grids cannot work or a continuum-convergence result. Higher resolution changes discrete topology, anchor sampling and frequency limits. The CLI supports 4..30 points per side (or along rope); spring always has two particles. The sheet can reach large strains, so it should not be interpreted as a calibrated linear-elastic textile.
 
@@ -82,13 +82,13 @@ Spring period=0.993457 analytic=0.993459 maximum energy error=0.00317222
 Spring t=.4 error=0.000363714 half-substep=0.000181736
 Damped spring energy ratio at t=10=1.82759e-09
 rope t=20 pin error=0 max penetration=2.22045e-16 max strain=1.97587
-cloth t=20 pin error=0 max penetration=2.22045e-16 max strain=0.666829
+cloth t=20 pin error=0 max penetration=2.22045e-16 max strain=0.540756
 PASS
 ```
 
-`soft_checks` uses interpolated crossings (period within 1%), bounded undamped energy error (<2%), first-order substep refinement (>1.5× error reduction), damping energy decay (<1% at t=10), and actual 20 s rope/sheet runs. Pins must remain exact; every sampled free node stays outside floor/circle within 1e-12. Circle contact was actually activated (cloth: 8965 particle-contact samples; rope: 2349 circle and 2445 floor), not just drawn. Reset/repeat, direct collider cases including circle-center coincidence, degenerate spring handling and unstable-configuration rejection are checked. Local 30×30 also ran 4000 outer steps (20 s) finitely with ten substeps. Prior module checks continue to pass.
+`soft_checks` uses interpolated crossings (period within 1%), bounded undamped energy error (<2%), first-order substep refinement (>1.5× error reduction), damping energy decay (<1% at t=10), and actual 20 s rope/sheet runs. Pins must remain exact; every sampled free node stays outside floor/circle within 1e-12. Circle contact was actually activated (cloth: 12651 particle-contact samples; rope: 2349 circle and 2445 floor), not just drawn. Reset/repeat, direct collider cases including circle-center coincidence, degenerate spring handling and unstable-configuration rejection are checked. Local 30×30 also ran 4000 outer steps (20 s) finitely with ten substeps. Prior module checks continue to pass.
 
-The final Colab run reproduced these results and verified both builds after the rendering correction. Final measurements and publication identities are recorded in root PROGRESS.
+The Colab verification below used the earlier cloth preset with a 4.50 m top edge. The local results above use the 4.35 m preset.
 
 ## Run and export
 
@@ -101,18 +101,18 @@ The final Colab run reproduced these results and verified both builds after the 
 ./build-headless/soft_cli --scenario cloth --stiffness 600 --wind 0 --steps 4000
 ./build-headless/soft_cli --scenario spring --damping 2 --steps 2000
 ./build/physics_lab --module soft --scenario cloth --warmup-steps 1600 --screenshot output/soft/cloth.png
-./build/physics_lab --module soft --scenario cloth --capture-dir output/soft/frames --frames 600 --fps 30
+./build/physics_lab --module soft --scenario cloth --capture-dir output/soft/frames --frames 1000 --fps 50
 ```
 
 CSV is the final particle profile: time,particle,mass,x,y,vx,vy,pinned. `--steps 0` gives initial state. Benchmark excludes CSV/render/initialization. Physical parameters can be changed by CLI and create fresh initial states; arbitrary slider tweaking during integration is not needed. Optional preview retains Space/N/R/Escape; no mouse dragging or keyboard legend is required for the MP4 workflow. The scientific figure shows mesh/anchors/obstacles, mechanical energy and bounded strain/extension history. Fixed plot ranges may clip configurations outside the documented presets; numeric state is unchanged.
 
-The selected 20 s / 720p / 30 FPS video is produced by actual C++ integration and SFML rendering. Frame zero is the initial state; each output frame advances exact outer step counts and each outer step keeps its configured fixed substeps. FFmpeg is only an encoder, not a physics dependency. Phase 6 remains unimplemented.
+The public 20 s / 720p / 50 FPS demo is produced by actual C++ integration and SFML rendering. Frame zero shows the initial state. Each subsequent output frame advances four outer steps, and orange marks show the nodes at the cylinder boundary. FFmpeg is only an encoder, not a physics dependency. Phase 6 remains unimplemented.
 
 ## Rendering bounds
 
 Inspection of the first rope screenshot found a small excursion beyond x=-3. An actual 20 s C++ trajectory scan measured x∈[-3.74492,2.21108], so the rope figure now uses fixed x∈[-4,4], y∈[0,6] at the same pixels-per-meter on both axes. Other presets keep their previous fixed ranges. No dynamic rescaling or changes to the physical state were used to repair the image. The initial publication is preserved; the final source/render is published to a new attempt.
 
-## Verified Colab delivery
+## Earlier Colab measurements
 
 Final GCC 13.3 / CMake 3.31.10 Release build on CPU High-RAM (8 logical CPUs, ~51 GiB) passes **5/5** CTest groups with GUI=ON and a separately configured GUI=OFF build, including all earlier modules. The final recipe's 43 compiled-input files (CMake, C++ source/headers/tests and assets) match local bytes exactly. Archive and every indexed file were verified by full digest after retrieval.
 
