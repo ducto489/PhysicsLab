@@ -1,10 +1,10 @@
 # PhysicsLab
 
-A **C++17 framework for building physical simulation experiments**. Start with a physical law/differential equation, supply a model or condition, assemble a compatible core wrapper/solver, then choose observations and optional scientific figures. The five modules below are applications of this foundation.
+A **C++17 framework for building physical simulation experiments**. Start with a physical law/differential equation, supply a model or condition, assemble a compatible core wrapper/solver, then choose observations and optional scientific figures. The three modules below are applications of this foundation.
 
-The public `PhysicsLab::Core` target and `core/PhysicsLab.hpp` provide reusable ODE, conservative mechanics, 1D quantum, 2D wave and planar spring families. Read the [framework guide](docs/FRAMEWORK.md) and [architecture](docs/architecture.md). [Five independent headless extensions](examples/framework_extensions.cpp) and a [complete custom ODE/SFML application](examples/oscillator_figure.cpp) build without linking any preset module library.
+The public `PhysicsLab::Core` target and `core/PhysicsLab.hpp` provide reusable ODE, conservative mechanics and planar spring families. Read the [framework guide](docs/FRAMEWORK.md) and [architecture](docs/architecture.md). [Three independent headless extensions](examples/framework_extensions.cpp) and a [complete custom ODE/SFML application](examples/oscillator_figure.cpp) build without linking any preset module library.
 
-Computational physics in **C++17**, built with **CMake** and **SFML 3.1.0**. Physical models and numerical solvers are implemented here using ordinary vectors and complex numbers. Headless numerical libraries are independent of SFML.
+Computational physics in **C++17**, built with **CMake** and **SFML 3.1.0**. Physical models and numerical solvers are implemented here using ordinary standard C++ data structures. Headless numerical libraries are independent of SFML.
 
 The main visual output is a **white scientific figure animation exported as MP4**: experiment titles, labeled axes/units and numerical diagnostics. There is no dashboard or keyboard legend in the figures. Matplotlib is a visual reference, not a dependency. SFML renders the actual C++ simulation states.
 
@@ -12,27 +12,19 @@ The main visual output is a **white scientific figure animation exported as MP4*
 |---|---|---|---|
 | 1 | [ChaosLab](src/modules/chaos/README.md) | Simple/double pendulum, Lorenz; Euler/RK4 | Local numerical/media verification preserved |
 | 2 | [GravLab](src/modules/gravity/README.md) | Newtonian 2D N-body; Euler/Velocity Verlet | Colab high-RAM checks, benchmarks and media verified |
-| 3 | [QuantumLab](src/modules/quantum/README.md) | 1D Schrödinger; cached Crank–Nicolson/Thomas | Colab high-RAM checks and media verified |
-| 4 | [WaveLab](src/modules/wave/README.md) | 2D scalar wave; centered finite differences | Colab high-RAM checks, benchmarks and media verified |
-| 5 | [SoftLab](src/modules/softbody/README.md) | Mass–spring network; semi-implicit Euler/substeps | Colab high-RAM checks, benchmarks and media verified |
+| 3 | [SoftLab](src/modules/softbody/README.md) | Mass–spring network; semi-implicit Euler/substeps | Colab high-RAM checks, benchmarks and media verified |
 
-All five modules are implemented. See [architecture](docs/architecture.md) for the core design and each module README for its numerical checks.
+All three modules are implemented. See [architecture](docs/architecture.md) for the core design and each module README for its numerical checks.
 
 ## Actual figures and videos
 
 ![GravLab — actual Colab SFML render](media/gravity/solar.png)
 
-![QuantumLab — actual Colab SFML render](media/quantum/barrier.png)
-
-![WaveLab — actual Colab SFML render](media/wave/slits.png)
-
 ![SoftLab — orange nodes at cylinder contact](media/softbody/cloth-contact.png)
 
 SoftLab figures: [isolated spring](media/softbody/spring.png), [rope](media/softbody/rope.png).
 
-Additional Wave figures: [pulse](media/wave/pulse.png), [two coherent sources](media/wave/two.png).
-
-Selected additional figures: [binary](media/gravity/binary.png), [free packet](media/quantum/free.png), [box eigenstate](media/quantum/box.png), [reviewed double pendulum](media/chaos/double-reviewed.png), [Lorenz](media/chaos/lorenz.png).
+Selected additional figures: [binary](media/gravity/binary.png), [reviewed double pendulum](media/chaos/double-reviewed.png), [Lorenz](media/chaos/lorenz.png).
 
 Mechanics demos (H.264, 1280×720, 50 FPS): [ChaosLab, 30 s](https://github.com/ducto489/PhysicsLab/releases/download/mechanics-demo-v2/ChaosLab.mp4), [GravLab, 20 s](https://github.com/ducto489/PhysicsLab/releases/download/mechanics-demo-v2/GravLab.mp4), and [SoftLab, 20 s](https://github.com/ducto489/PhysicsLab/releases/download/mechanics-demo-v2/SoftLab.mp4). SFML renders the C++ simulation states in each video.
 
@@ -51,14 +43,12 @@ Executables in a single-config Unix build:
 ```sh
 ./build-headless/chaos_cli --scenario double --method rk4 --dt .005 --steps 6000 --csv output/chaos/double.csv
 ./build-headless/gravity_cli --scenario solar --method verlet --dt .005 --steps 6000 --csv output/gravity/solar.csv
-./build-headless/quantum_cli --scenario barrier --dt .002 --points 1024 --steps 10000 --csv output/quantum/barrier.csv
-./build-headless/wave_cli --scenario slits --dt .025 --points 128 --steps 320 --csv output/wave/slits.csv
 ./build-headless/soft_cli --scenario cloth --dt .005 --substeps 5 --points 16 --steps 4000 --csv output/soft/cloth.csv
 ```
 
-All CLIs support `--help` and reject invalid inputs with a useful error/nonzero exit. They create output parent directories and use decimal-point, 17-digit CSV numbers. Chaos CSV has t=0 and every step; Gravity writes one row per body per step including the initial state. Quantum, Wave and Soft export the **final spatial profile**; `--steps 0` exports initial conditions. No external library supplies the numerical results.
+All CLIs support `--help` and reject invalid inputs with a useful error/nonzero exit. They create output parent directories and use decimal-point, 17-digit CSV numbers. Chaos CSV has t=0 and every step; Gravity writes one row per body per step including the initial state. SoftLab exports the **final spatial profile**; `--steps 0` exports initial conditions. No external library supplies the numerical results.
 
-Benchmarks use `--benchmark` without `--csv`. Gravity additionally supports `--scenario ring --bodies 3|10|50`. Wave's optional 256² run should use a suitably small dt, e.g. .0125. Every configuration is subject to the actual CFL check.
+Benchmarks use `--benchmark` without `--csv`. Gravity additionally supports `--scenario ring --bodies 3|10|50`.
 
 ## Build the renderer
 
@@ -87,19 +77,17 @@ Those paths are Linux-specific. Normally install your platform's development dep
 
 ```sh
 ./build/physics_lab --module gravity --scenario solar --warmup-steps 2000 --screenshot output/gravity/solar.png
-./build/physics_lab --module quantum --scenario barrier --warmup-steps 10000 --screenshot output/quantum/barrier.png
-./build/physics_lab --module wave --scenario slits --warmup-steps 320 --screenshot output/wave/slits.png
 
 # A new or empty frame directory is required. Frame zero is the initial state.
-./build/physics_lab --module wave --scenario slits \
-  --capture-dir output/wave/frames-new --frames 600 --fps 30 --time-scale .5
-ffmpeg -framerate 30 -start_number 0 -i output/wave/frames-new/frame_%05d.png \
-  -c:v libx264 -preset fast -crf 20 -pix_fmt yuv420p output/wave/demo-new.mp4
+./build/physics_lab --module gravity --scenario solar \
+  --capture-dir output/gravity/frames-new --frames 1000 --fps 50
+ffmpeg -framerate 50 -start_number 0 -i output/gravity/frames-new/frame_%05d.png \
+  -c:v libx264 -preset fast -crf 20 -pix_fmt yuv420p output/gravity/demo-new.mp4
 ```
 
-Swap `--module gravity|quantum|wave|soft|chaos` and choose its documented scenario. Numerical dt defaults: Chaos/Gravity/Soft .005, Quantum .002, Wave .025. Capture renders directly to an SFML RenderTexture without an interactive window; a real graphics context is still required. Colab uses Xvfb and software OpenGL. FFmpeg is optional and not linked to C++.
+Swap `--module gravity|soft|chaos` and choose its documented scenario. All three modules default to a numerical dt of .005 s. Capture renders directly to an SFML RenderTexture without an interactive window; a real graphics context is still required. Colab uses Xvfb and software OpenGL. FFmpeg is optional and not linked to C++.
 
-Frame f represents `floor((f/fps)*timeScale/dt + 1e-9)` completed steps beyond any actual-solver warmup. Default timeScale=1; `--time-scale` applies to Gravity/Quantum/Wave/Soft capture and optional preview. The selected Wave video uses .5 (slow motion): 20 playback seconds, final simulation t=9.975, with dt unchanged. Gravity/Quantum use timeScale=1. Encoding/capture throughput is separate from live FPS or numerical step throughput.
+Frame f represents `floor((f/fps)*timeScale/dt + 1e-9)` completed steps beyond any actual-solver warmup. The default timeScale is 1. Gravity and SoftLab support `--time-scale`. Encoding/capture throughput is separate from live FPS or numerical step throughput.
 
 Soft uses dt=.005 s with five fixed substeps (h=.001 s) by default. Its `--points 30` sheet needs `--substeps 10` at that dt. Parameters `--stiffness`, `--damping` (rate in 1/s) and `--wind` (acceleration scale) create a fresh run; see its module notes for the engineering stability filter and limits.
 
@@ -113,21 +101,15 @@ An optional window preview remains available with no figure UI/legend:
 
 ```sh
 ./build/physics_lab --module gravity --scenario binary
-./build/physics_lab --module quantum --scenario barrier
-./build/physics_lab --module wave --scenario two
 ```
 
 Preview keys: Space pause, N one dt while paused, R reset, Escape quit. Gravity additionally supports I to switch Euler/Verlet and reset. Chaos retains its earlier 1/2/3, I, D, T, +/- and S shortcuts. Parameters/presets are chosen through CLI arguments; no general slider interface is intended. Invalid/nonfinite physics is reported rather than silently clamped.
 
 In the three mechanics demos, annotation labels and numeric columns have fixed positions. Time is shown to two decimal places, and small errors use scientific notation with two decimal places in the mantissa. The demos capture one frame every four 0.005 s solver steps. Render textures request 4× MSAA; support depends on the graphics driver.
 
-## Verification and Colab execution
+## Verification
 
-The Gravity, Quantum, Wave and Soft modules were built and checked in C++ Release on a CPU High-RAM Colab runtime. That run also produced the SFML figures and MP4s for those modules. The subsequent framework refactor was verified locally.
-
-Scientific acceptance includes analytic circular orbits/conservation, discrete quantum eigenstate evolution/norm, timestep halving, separated barrier probabilities including residual occupancy, wave speed/standing-wave frequency/symmetry, exact masked boundaries, spring period/substep convergence, damping decay, exact pins, contact constraints, finite states and deterministic reset. All seven local Release CTest groups currently pass, including cross-module regression checks and the independent framework extension examples. A separate Debug build with AddressSanitizer/UndefinedBehaviorSanitizer also passes all seven groups; these framework changes have been verified locally, not rerun on Colab. Module READMEs give equations, thresholds, measured values, OOP roles and limitations.
-
-These are finite, modest scientific models: RK4 is not symplectic, chaotic long trajectories need not match across timesteps, gravity has no close-contact resolution, quantum endpoints reflect, driven fixed-boundary wave cavities can resonate, and SoftLab uses a 2D point-spring approximation with discrete particle-level contact and no self-collision. Wave heatmaps use explicitly labeled fixed color limits; saturation affects colors, never the simulated field. No GPU physics, universal PDE abstraction, plugin system or Phase 6 code is included.
+The five CTest targets cover ChaosLab, GravLab, SoftLab, cross-module regression checks, and core extension examples. Checks include conservation and analytic orbits, spring convergence and damping, exact pins, contact constraints, deterministic reset, and rejected updates that preserve state.
 
 ## Build a new experiment from the core
 
@@ -138,6 +120,6 @@ cmake --build build --target framework_oscillator -j6
 ./build/framework_oscillator --warmup-steps 1200 --screenshot output/framework/oscillator.png
 ```
 
-For a new physical question, extend `DynamicalSystem`, `ConservativeSystem`, `Potential`, `WaveSource`, `ForceGenerator` or `Collider`, or compose different initial states/topologies. Supply it to a family wrapper and a typed observer. Existing preset switches need no edits. The shared lifecycle does not erase the mathematical differences between ODEs, complex amplitudes, two-layer wave evolution and contact mechanics. Limits and executable examples are in [FRAMEWORK](docs/FRAMEWORK.md).
+For a new physical question, extend `DynamicalSystem`, `ConservativeSystem`, `ForceGenerator` or `Collider`, or compose different initial states/topologies. Supply it to a family wrapper and a typed observer. Existing preset switches need no edits. Limits and executable examples are in [FRAMEWORK](docs/FRAMEWORK.md).
 
 The [oscillator figure](media/framework/oscillator.png) shows the output of the independent ODE example.

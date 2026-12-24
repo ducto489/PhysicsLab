@@ -2,9 +2,7 @@
 #include "modules/chaos/ChaosSimulation.hpp"
 #include "modules/chaos/Models.hpp"
 #include "modules/gravity/GravitySimulation.hpp"
-#include "modules/quantum/QuantumSimulation.hpp"
 #include "modules/softbody/SoftSimulation.hpp"
-#include "modules/wave/WaveSimulation.hpp"
 #include <iostream>
 #include <limits>
 using namespace lab;
@@ -40,7 +38,7 @@ struct InvalidForce : ForceGenerator {
 };
 } // namespace
 int main() try {
-    // Phase 1: independently differentiate the mechanical energy along the ODE.
+    // ChaosLab: independently differentiate the mechanical energy along the ODE.
     DoublePendulum pendulum(1.3, .7, 1.1, .8, 9.81);
     State y{.7, -1.2, 1.4, -.9}, d(4), plus = y, minus = y;
     pendulum.derivative(0, y, d);
@@ -62,7 +60,7 @@ int main() try {
     rejects([&] { simple.bobs(); }, "simple pendulum cannot index double-pendulum state");
     rejects([&] { lorenz.bobs(); }, "Lorenz cannot index double-pendulum state");
     rejects([&] { simple.energy(true); }, "simple pendulum has no second trajectory");
-    // Phase 2: force must match the gradient of the same softened potential.
+    // GravLab: force must match the gradient of the same softened potential.
     GravityModel gravity(1.7, .2);
     std::vector<CelestialBody> bodies{{2, {-.4, .2}, {}}, {3, {1.2, -.7}, {}}};
     std::vector<Vec2> acceleration;
@@ -74,36 +72,7 @@ int main() try {
     bm[0].setState(bodies[0].position() - Vec2{epsilon, 0}, {});
     double force = -(gravity.energy(bp) - gravity.energy(bm)) / (2 * epsilon);
     check(std::abs(force - 2 * acceleration[0].x) < 1e-8, "softened force/potential consistency");
-    // Phase 3: equal point count is insufficient for a cached Hamiltonian.
-    FreePotential potential;
-    WaveFunction a(64, -60, 60), b(64, -6, 6), shifted(64, 0, 120);
-    a.gaussian();
-    b.gaussian(0, 1, 1);
-    shifted.gaussian(60, 2, 1);
-    CrankNicolsonSolver cn(a, potential, .002);
-    auto before = b.values();
-    rejects([&] { cn.step(b); }, "CN rejects changed spacing");
-    check(b.values() == before, "CN grid rejection leaves state unchanged");
-    rejects([&] { cn.step(shifted); }, "CN rejects shifted physical domain");
-    rejects([&] { WaveFunction bad(64, -1e308, 1e308); },
-            "quantum grid rejects overflowed spacing");
-    // Phase 4: stepping with a mismatched grid/mask must fail before indexing.
-    Grid2D grid(16, 10), other(16, 20), bigger(17, 10);
-    std::vector<double> u(256), v(256);
-    u[grid.index(8, 8)] = 1;
-    std::vector<unsigned char> mask(256);
-    NoSource source;
-    WaveSolver wave(grid, 1, .01, u, v, mask, source);
-    auto initial = wave.values();
-    rejects([&] { wave.step(other, mask, source, .01); }, "wave rejects changed spacing");
-    rejects([&] { wave.step(bigger, mask, source, .01); }, "wave rejects changed dimension");
-    std::vector<unsigned char> shortMask(1);
-    rejects([&] { wave.step(grid, shortMask, source, .01); }, "wave rejects undersized mask");
-    check(wave.values() == initial, "rejected wave steps leave state unchanged");
-    v[0] = std::numeric_limits<double>::quiet_NaN();
-    rejects([&] { WaveSolver bad(grid, 1, .01, u, v, mask, source); },
-            "wave rejects nonfinite boundary velocity");
-    // Phase 5: internal spring impulses preserve total momentum for unequal masses.
+    // SoftLab: internal spring impulses preserve total momentum for unequal masses.
     SoftBody body({Particle(2, {0, 0}), Particle(3, {1.2, 0})}, {Spring(0, 1, 1, 40)});
     SemiImplicitEuler semi;
     std::vector<std::unique_ptr<ForceGenerator>> forces;

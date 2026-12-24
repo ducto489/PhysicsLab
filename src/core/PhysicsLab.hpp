@@ -4,6 +4,4 @@
 #include "experiment/Sampling.hpp"
 #include "mechanics/Mechanics.hpp"
 #include "ode/OdeExperiment.hpp"
-#include "quantum/QuantumExperiment.hpp"
 #include "softbody/SpringExperiment.hpp"
-#include "wave/WaveExperiment.hpp"

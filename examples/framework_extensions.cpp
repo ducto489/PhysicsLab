@@ -32,25 +32,6 @@ class HarmonicTrap final : public ConservativeSystem {
         return e;
     }
 };
-class QuadraticPotential final : public Potential {
-  public:
-    double value(double x) const override {
-        return .5 * x * x;
-    }
-};
-class BurstSource final : public WaveSource {
-    size_t node_;
-
-  public:
-    explicit BurstSource(size_t node) : node_(node) {}
-    static double value(double t) {
-        return .2 * std::sin(4 * t) * std::exp(-t * t);
-    }
-    void apply(double t, const Grid2D &, const std::vector<unsigned char> &,
-               std::vector<double> &u) const override {
-        u.at(node_) = value(t);
-    }
-};
 class HorizontalDrive final : public ForceGenerator {
   public:
     void add(double t, const std::vector<Particle> &p, std::vector<Vec2> &forces) const override {
@@ -93,14 +74,6 @@ class WrongAcceleration final : public ConservativeSystem {
     }
     double energy(const std::vector<Body2D> &) const override {
         return 1;
-    }
-};
-class BadSource final : public WaveSource {
-  public:
-    void apply(double t, const Grid2D &, const std::vector<unsigned char> &,
-               std::vector<double> &u) const override {
-        if (t > 0)
-            u.clear();
     }
 };
 } // namespace
@@ -150,63 +123,6 @@ int main(int argc, char **argv) try {
     require(maxMechanics < 1e-5, "Custom conservative system failed analytic comparison");
     std::cout << "custom_mechanics max_position_error=" << maxMechanics << '\n';
 
-    WaveFunction wave(1024, -8, 8);
-    std::vector<Complex> amplitudes(1024);
-    for (size_t i = 1; i + 1 < amplitudes.size(); ++i)
-        amplitudes[i] = std::exp(-.5 * wave.x(i) * wave.x(i));
-    wave.setValues(std::move(amplitudes));
-    auto initial = wave.values();
-    QuantumExperiment quantum(std::move(wave), std::make_unique<QuadraticPotential>(), .002);
-    runSteps(quantum, 500);
-    double densityError = 0;
-    auto q = csv(folder, "quantum.csv");
-    if (q)
-        q << "x,density,initial_density,potential\n";
-    for (size_t i = 0; i < initial.size(); ++i) {
-        densityError = std::max(
-            densityError, std::abs(std::norm(quantum.wave().values()[i]) - std::norm(initial[i])));
-        if (q)
-            q << quantum.wave().x(i) << ',' << std::norm(quantum.wave().values()[i]) << ','
-              << std::norm(initial[i]) << ',' << quantum.potential().value(quantum.wave().x(i))
-              << '\n';
-    }
-    require(densityError < 1e-4 && std::abs(quantum.wave().norm() - 1) < 1e-10,
-            "Custom potential failed ground-state check");
-    auto regions = quantum.regionProbabilities(-.5, .5);
-    require(std::abs(regions.left + regions.middle + regions.right - quantum.wave().norm()) <
-                    1e-12 &&
-                std::abs(regions.left - regions.right) < 1e-10,
-            "Custom spatial probability regions failed");
-    std::cout << "custom_quantum density_error=" << densityError
-              << " norm_drift=" << std::abs(quantum.wave().norm() - 1) << '\n';
-
-    Grid2D grid(64, 6);
-    size_t node = grid.index(32, 32);
-    WaveProblem wp{grid,
-                   std::vector<double>(4096),
-                   std::vector<double>(4096),
-                   std::vector<unsigned char>(4096),
-                   std::make_unique<BurstSource>(node),
-                   1.4};
-    WaveExperiment field(std::move(wp), .01);
-    auto f = csv(folder, "wave.csv");
-    if (f)
-        f << "time,source,expected,max_amplitude\n";
-    double maxSource = 0;
-    runSteps(field, 100, [&](const auto &e) {
-        maxSource = std::max(maxSource, std::abs(e.values()[node] - BurstSource::value(e.time())));
-        if (f)
-            f << e.time() << ',' << e.values()[node] << ',' << BurstSource::value(e.time()) << ','
-              << e.maxAmplitude() << '\n';
-    });
-    auto fieldRepeat = field.values();
-    field.reset();
-    runSteps(field, 100);
-    require(field.values() == fieldRepeat && maxSource < 1e-14 && field.maxAmplitude() > 0,
-            "Custom source/reset failed");
-    std::cout << "custom_wave source_error=" << maxSource
-              << " max_amplitude=" << field.maxAmplitude() << '\n';
-
     SpringProblem sp{
         SoftBody({Particle(1, {0, 1}, true), Particle(1, {.8, 1}), Particle(1, {.8, 1.8})},
                  {Spring(0, 1, .8, 20), Spring(1, 2, .8, 20)}),
@@ -253,23 +169,6 @@ int main(int argc, char **argv) try {
     }
     require(rejected && bad.time() == 0 && bad.bodies()[0].position().x == 1,
             "Malformed acceleration was not rolled back");
-    WaveProblem broken{grid,
-                       std::vector<double>(4096),
-                       std::vector<double>(4096),
-                       std::vector<unsigned char>(4096),
-                       std::make_unique<BadSource>(),
-                       1};
-    WaveExperiment badWave(std::move(broken), .01);
-    for (int attempt = 0; attempt < 2; ++attempt) {
-        rejected = false;
-        try {
-            badWave.step();
-        } catch (const std::runtime_error &) {
-            rejected = true;
-        }
-        require(rejected && badWave.time() == 0 && badWave.maxAmplitude() == 0,
-                "Malformed source was not rolled back");
-    }
     std::cout << "extension_contracts rollback=PASS\nPASS\n";
     return 0;
 } catch (const std::exception &e) {

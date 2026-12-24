@@ -2,9 +2,7 @@
 #include "graphics/Figure.hpp"
 #include "modules/chaos/ChaosView.hpp"
 #include "modules/gravity/GravityView.hpp"
-#include "modules/quantum/QuantumView.hpp"
 #include "modules/softbody/SoftView.hpp"
-#include "modules/wave/WaveView.hpp"
 #include <SFML/Graphics.hpp>
 #include <algorithm>
 #include <chrono>
@@ -27,7 +25,7 @@ static Options options(int argc, char **argv) {
         std::string k = argv[i];
         if (k == "--help") {
             std::cout
-                << "physics_lab --module chaos|gravity|quantum|wave|soft --scenario NAME --method "
+                << "physics_lab --module chaos|gravity|soft --scenario NAME --method "
                    "rk4|euler --dt .005 [--run-seconds 30] [--warmup-steps 6000] "
                    "[--screenshot path] [--capture-dir path --frames 900 --fps 30]\n";
             std::exit(0);
@@ -86,12 +84,6 @@ int main(int argc, char **argv) try {
     for (int i = 1; i + 1 < argc; ++i)
         if (std::string(argv[i]) == "--module" && std::string(argv[i + 1]) == "gravity")
             return runGravityFigure(argc, argv);
-    for (int i = 1; i + 1 < argc; ++i)
-        if (std::string(argv[i]) == "--module" && std::string(argv[i + 1]) == "quantum")
-            return runQuantumFigure(argc, argv);
-    for (int i = 1; i + 1 < argc; ++i)
-        if (std::string(argv[i]) == "--module" && std::string(argv[i + 1]) == "wave")
-            return runWaveFigure(argc, argv);
     for (int i = 1; i + 1 < argc; ++i)
         if (std::string(argv[i]) == "--module" && std::string(argv[i + 1]) == "soft")
             return runSoftFigure(argc, argv);

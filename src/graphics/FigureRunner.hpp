@@ -27,7 +27,7 @@ inline FigureOptions figureOptions(int argc, char **argv, std::string scenario, 
         std::string k = argv[i];
         if (k == "--help") {
             std::cout
-                << "--module gravity|quantum|wave|soft --scenario NAME --method NAME --dt NUMBER "
+                << "--module gravity|soft --scenario NAME --method NAME --dt NUMBER "
                    "--points N --time-scale 1 --warmup-steps N --screenshot PATH "
                    "--capture-dir EMPTY_DIR "
                    "--frames N --fps 30 --run-seconds N\nSoft: --substeps 5 --stiffness K "
