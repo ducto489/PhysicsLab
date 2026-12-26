@@ -3,12 +3,12 @@ import numpy as np
 from manim import (Scene, Text, Line, Dot, VGroup, ValueTracker,
                    linear, config, LEFT)
 
-config.background_color = "#0B1729"
-paper, muted, grid = "#F1F6FA", "#B5C9DD", "#33465D"
-blue, amber, mint = "#5BC7FF", "#FFAD63", "#68E4B9"
+config.background_color = "#FFFFFF"
+ink, muted, grid = "#162B43", "#465B71", "#C4CFDC"
+blue, amber, mint = "#096BB4", "#C24B0A", "#007F69"
 
 
-def label(text, x, y, size=23, color=paper, weight="NORMAL"):
+def label(text, x, y, size=23, color=ink, weight="NORMAL"):
     return Text(text, font="DejaVu Sans", font_size=size, color=color,
                 weight=weight).move_to([x, y, 0], aligned_edge=LEFT)
 
@@ -18,10 +18,9 @@ def load(name):
 
 
 class Playback(Scene):
-    def title(self, name, detail):
-        self.add(label(name, -6.42, 3.36, 32, weight="BOLD"),
-                 label(detail, -6.4, 2.84, 18, muted),
-                 Line([-6.4, 2.47, 0], [6.4, 2.47, 0], color=grid, stroke_width=2))
+    def title(self, name):
+        self.add(label(name, -6.42, 3.28, 32, weight="BOLD"),
+                 Line([-6.4, 2.70, 0], [6.4, 2.70, 0], color=grid, stroke_width=2))
 
     def play_samples(self, times, duration, draw, unit):
         glyphs = {ch: Text(ch, font="DejaVu Sans Mono", font_size=24,
@@ -44,7 +43,7 @@ class Playback(Scene):
 
 class Cradle(Playback):
     def construct(self):
-        self.title("Con lắc Newton", "Năm viên bi cùng khối lượng    /    Phát chậm 2 lần")
+        self.title("Con lắc Newton")
         trials = [load(name)[::10] for name in ("one", "two")]
         pivots = []
         balls = []
@@ -57,7 +56,7 @@ class Cradle(Playback):
             for j in range(5):
                 pivot = np.array([center+(j-2)*.43, 1.14, 0])
                 pivots.append(pivot)
-                self.add(Dot(pivot, .057, color=paper))
+                self.add(Dot(pivot, .057, color=ink))
                 tone = [blue, blue, muted, amber, amber][j]
                 ball = VGroup(Dot(radius=.215, color=tone),
                               Text(str(j+1), font="DejaVu Sans", font_size=17,
