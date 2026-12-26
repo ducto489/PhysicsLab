@@ -36,6 +36,13 @@ double GravityModel::energy(const std::vector<CelestialBody> &b) const {
     return e;
 }
 static std::vector<CelestialBody> preset(const std::string &scenario, size_t count) {
+    if (scenario == "eight") {
+        // Chenciner & Montgomery (2000), Fig. 1, G = 1. Initial data by C. Simó.
+        const Vec2 position{.97000436, -.24308753};
+        const Vec2 velocity{.466203685, .43236573};
+        return {{1, position, velocity}, {1, position * -1, velocity},
+                {1, {0, 0}, velocity * -2}};
+    }
     if (scenario == "binary")
         return {{1, {-1, 0}, {0, -.5}}, {1, {1, 0}, {0, .5}}};
     if (scenario != "solar" && scenario != "ring")

@@ -2,9 +2,7 @@
 #include "modules/chaos/ChaosSimulation.hpp"
 #include "modules/chaos/Models.hpp"
 #include "modules/gravity/GravitySimulation.hpp"
-#include "modules/softbody/SoftSimulation.hpp"
 #include <iostream>
-#include <limits>
 using namespace lab;
 namespace {
 int failures = 0;
@@ -29,11 +27,6 @@ struct Exponential : DynamicalSystem {
     }
     void derivative(double, const State &y, State &out) const override {
         out[0] = y[0];
-    }
-};
-struct InvalidForce : ForceGenerator {
-    void add(double, const std::vector<Particle> &, std::vector<Vec2> &f) const override {
-        f[0].x = std::numeric_limits<double>::infinity();
     }
 };
 } // namespace
@@ -72,23 +65,6 @@ int main() try {
     bm[0].setState(bodies[0].position() - Vec2{epsilon, 0}, {});
     double force = -(gravity.energy(bp) - gravity.energy(bm)) / (2 * epsilon);
     check(std::abs(force - 2 * acceleration[0].x) < 1e-8, "softened force/potential consistency");
-    // SoftLab: internal spring impulses preserve total momentum for unequal masses.
-    SoftBody body({Particle(2, {0, 0}), Particle(3, {1.2, 0})}, {Spring(0, 1, 1, 40)});
-    SemiImplicitEuler semi;
-    std::vector<std::unique_ptr<ForceGenerator>> forces;
-    for (int i = 0; i < 100; ++i)
-        semi.step(body, forces, {nullptr, nullptr}, i * .001, .001, 1, 0);
-    Vec2 momentum{};
-    for (const auto &p : body.particles())
-        momentum += p.velocity() * p.mass();
-    check(momentum.norm() < 1e-12, "spring-only body conserves momentum");
-    Vec2 position = body.particles()[0].position();
-    forces.push_back(std::make_unique<InvalidForce>());
-    rejects([&] { semi.step(body, forces, {nullptr, nullptr}, .1, .001, 1, 0); },
-            "soft solver rejects infinite force");
-    check((body.particles()[0].position() - position).norm() == 0, "failed soft step is atomic");
-    rejects([&] { semi.step(body, forces, {nullptr, nullptr}, .1, .001, 1, -1); },
-            "soft solver rejects negative radius");
     std::cout << (failures ? "FAIL" : "PASS") << '\n';
     return failures != 0;
 } catch (const std::exception &e) {

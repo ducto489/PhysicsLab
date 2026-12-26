@@ -1,14 +1,11 @@
 #include "ChaosSimulation.hpp"
+#include "core/experiment/CsvWriter.hpp"
 #include <chrono>
-#include <filesystem>
-#include <fstream>
 #include <iomanip>
 #include <iostream>
-#include <limits>
-#include <locale>
 using namespace lab;
 int main(int argc, char **argv) try {
-    std::string scenario = "simple", method = "rk4", csv;
+    std::string scenario = "double", method = "rk4", csv;
     double dt = .005, delta = .001;
     long long steps = 2000;
     bool benchmark = false;
@@ -46,31 +43,14 @@ int main(int argc, char **argv) try {
             throw std::invalid_argument("Unknown option: " + key);
     }
     ChaosSimulation sim(scenario, method, dt, delta);
-    std::ofstream out;
-    if (!csv.empty()) {
-        auto parent = std::filesystem::path(csv).parent_path();
-        if (!parent.empty())
-            std::filesystem::create_directories(parent);
-        out.open(csv);
-        if (!out)
-            throw std::runtime_error("Cannot open CSV");
-        out.imbue(std::locale::classic());
-        out << std::setprecision(17) << sim.csvHeader() << '\n';
-        sim.csvRow(out);
-    }
+    CsvWriter writer(csv, sim.csvHeader());
     auto start = std::chrono::steady_clock::now();
-    for (long long i = 0; i < steps; ++i) {
-        sim.step();
-        if (out.is_open())
-            sim.csvRow(out);
-    }
+    runSteps(sim, steps, [&](const ChaosSimulation &current) {
+        writer.sample([&](std::ostream &out) { current.csvRow(out); });
+    });
+    writer.close();
     double ms =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-    if (out.is_open()) {
-        out.flush();
-        if (!out)
-            throw std::runtime_error("CSV write failed");
-    }
     std::cout << std::setprecision(10) << scenario << " " << method << " steps=" << steps
               << " time=" << sim.time() << " state=";
     for (double v : sim.state())

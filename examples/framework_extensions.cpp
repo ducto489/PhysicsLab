@@ -32,26 +32,6 @@ class HarmonicTrap final : public ConservativeSystem {
         return e;
     }
 };
-class HorizontalDrive final : public ForceGenerator {
-  public:
-    void add(double t, const std::vector<Particle> &p, std::vector<Vec2> &forces) const override {
-        for (size_t i = 0; i < p.size(); ++i)
-            forces[i].x += p[i].mass() * (.5 + .2 * std::sin(t));
-    }
-};
-class RightWall final : public Collider {
-    double x_;
-
-  public:
-    explicit RightWall(double x) : x_(x) {}
-    void resolve(Vec2 &p, Vec2 &v, double radius) const override {
-        if (p.x > x_ - radius) {
-            p.x = x_ - radius;
-            if (v.x > 0)
-                v.x = 0;
-        }
-    }
-};
 void require(bool condition, const char *message) {
     if (!condition)
         throw std::runtime_error(message);
@@ -84,9 +64,6 @@ int main(int argc, char **argv) try {
         std::filesystem::create_directories(folder);
     } else if (argc != 1)
         throw std::invalid_argument("Usage: framework_examples [--csv-dir PATH]");
-    require(frameStepTarget(0, 30, 1, .005) == 0 && frameStepTarget(1, 30, 1, .005) == 6 &&
-                frameStepTarget(2, 30, 1, .005) == 13 && frameStepTarget(899, 30, 1, .005) == 5993,
-            "Frame schedule changed");
     OdeExperiment ode(std::make_shared<DampedOscillator>(), std::make_unique<RK4>(), {{1, 0}},
                       .002);
     auto o = csv(folder, "ode.csv");
@@ -122,42 +99,6 @@ int main(int argc, char **argv) try {
     });
     require(maxMechanics < 1e-5, "Custom conservative system failed analytic comparison");
     std::cout << "custom_mechanics max_position_error=" << maxMechanics << '\n';
-
-    SpringProblem sp{
-        SoftBody({Particle(1, {0, 1}, true), Particle(1, {.8, 1}), Particle(1, {.8, 1.8})},
-                 {Spring(0, 1, .8, 20), Spring(1, 2, .8, 20)}),
-        {},
-        {},
-        0,
-        0};
-    sp.forces.push_back(std::make_unique<HorizontalDrive>());
-    sp.forces.push_back(std::make_unique<DragForce>(.1));
-    sp.dampingRateBound = .1;
-    sp.colliders.push_back(std::make_unique<FloorCollider>());
-    sp.colliders.push_back(std::make_unique<RightWall>(.87));
-    sp.colliders.push_back(std::make_unique<CircleCollider>(Vec2{-3, -3}, .1));
-    SpringExperiment springs(std::move(sp), .005, 5);
-    auto s = csv(folder, "springs.csv");
-    if (s)
-        s << "time,x,y,max_strain\n";
-    double maxPenetration = 0;
-    size_t contacts = 0;
-    runSteps(springs, 400, [&](const auto &e) {
-        for (const auto &p : e.body().particles()) {
-            maxPenetration = std::max(maxPenetration, p.position().x - .85);
-            if (std::abs(p.position().x - .85) < 1e-12 && !p.pinned())
-                ++contacts;
-        }
-        const auto &p = e.body().particles()[1];
-        if (s)
-            s << e.time() << ',' << p.position().x << ',' << p.position().y << ','
-              << e.body().maxStrain() << '\n';
-    });
-    require(maxPenetration < 1e-12 && contacts > 1 &&
-                springs.body().particles()[0].position().x == 0,
-            "Custom contacts/pin failed");
-    std::cout << "custom_springs max_wall_penetration=" << maxPenetration
-              << " contact_samples=" << contacts << '\n';
 
     MechanicalExperiment bad(std::make_unique<WrongAcceleration>(),
                              std::make_unique<VelocityVerlet>(), {{1, {1, 0}, {}}}, .01);

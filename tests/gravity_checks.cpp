@@ -44,6 +44,21 @@ int main() try {
     std::cout << "At t=10: Euler energy=" << euler.energyError()
               << " Verlet=" << verlet.energyError() << '\n';
     ok = ok && euler.energyError() > verlet.energyError() * 100;
+    // Compare each labelled body at the published period, not a rounded frame time.
+    const double eightPeriod = 6.32591398;
+    const int samples = 6400;
+    GravitySimulation eight("eight", "verlet", eightPeriod / samples);
+    const auto initial = eight.bodies();
+    runSteps(eight, samples);
+    double closure = 0;
+    ok = ok && initial.size() == 3 && initial[2].position().norm() == 0;
+    for (size_t i = 0; i < initial.size(); ++i) {
+        const auto &body = eight.bodies()[i];
+        closure = std::max(closure, (body.position() - initial[i].position()).norm());
+        ok = ok && (body.velocity() - initial[i].velocity()).norm() < 1e-4;
+    }
+    std::cout << "Figure-eight position error after one period=" << closure << '\n';
+    ok = ok && closure < 1e-4;
     GravityModel model;
     std::vector<CelestialBody> overlap{{1, {0, 0}, {}}, {1, {0, 0}, {}}};
     std::vector<Vec2> a;

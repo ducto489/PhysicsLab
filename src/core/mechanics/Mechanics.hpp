@@ -22,7 +22,7 @@ class Body2D {
     void setState(Vec2 position, Vec2 velocity);
 };
 // Position-dependent, autonomous conservative mechanics. Velocity-dependent or
-// driven forces should use DynamicalSystem or the spring/force family instead.
+// driven forces should use DynamicalSystem instead.
 class ConservativeSystem {
   public:
     virtual ~ConservativeSystem() = default;

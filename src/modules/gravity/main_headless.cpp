@@ -1,13 +1,11 @@
 #include "GravitySimulation.hpp"
+#include "core/experiment/CsvWriter.hpp"
 #include <chrono>
-#include <filesystem>
-#include <fstream>
 #include <iomanip>
 #include <iostream>
-#include <locale>
 using namespace lab;
 int main(int argc, char **argv) try {
-    std::string scenario = "binary", method = "verlet", csv;
+    std::string scenario = "eight", method = "verlet", csv;
     double dt = .005;
     long long steps = 2000;
     size_t count = 3;
@@ -15,7 +13,7 @@ int main(int argc, char **argv) try {
     for (int i = 1; i < argc; ++i) {
         std::string k = argv[i];
         if (k == "--help") {
-            std::cout << "gravity_cli --scenario binary|solar|ring --method verlet|euler --dt .005 "
+            std::cout << "gravity_cli --scenario eight|binary|solar|ring --method verlet|euler --dt .005 "
                          "--steps 2000 --bodies 3 --csv path --benchmark\n";
             return 0;
         }
@@ -48,46 +46,29 @@ int main(int argc, char **argv) try {
         } else
             throw std::invalid_argument("Unknown option: " + k);
     }
-    GravitySimulation s(scenario, method, dt, count);
-    std::ofstream out;
-    if (!csv.empty()) {
-        auto p = std::filesystem::path(csv).parent_path();
-        if (!p.empty())
-            std::filesystem::create_directories(p);
-        out.open(csv);
-        if (!out)
-            throw std::runtime_error("Cannot open CSV");
-        out.imbue(std::locale::classic());
-        out << std::setprecision(17) << "time,body,mass,x,y,vx,vy,energy,angular_momentum\n";
-    }
-    auto row = [&] {
-        if (!out.is_open())
-            return;
-        double e = s.energy(), l = s.angularMomentum();
-        for (size_t i = 0; i < s.bodies().size(); ++i) {
-            const auto &b = s.bodies()[i];
-            out << s.time() << ',' << i << ',' << b.mass() << ',' << b.position().x << ','
-                << b.position().y << ',' << b.velocity().x << ',' << b.velocity().y << ',' << e
-                << ',' << l << '\n';
-        }
-    };
-    row();
+    GravitySimulation sim(scenario, method, dt, count);
+    CsvWriter writer(csv, "time,body,mass,x,y,vx,vy,energy,angular_momentum");
     auto start = std::chrono::steady_clock::now();
-    for (long long i = 0; i < steps; ++i) {
-        s.step();
-        row();
-    }
+    runSteps(sim, steps, [&](const GravitySimulation &current) {
+        writer.sample([&](std::ostream &out) {
+            const double energy = current.energy();
+            const double momentum = current.angularMomentum();
+            for (size_t i = 0; i < current.bodies().size(); ++i) {
+                const auto &body = current.bodies()[i];
+                out << current.time() << ',' << i << ',' << body.mass() << ','
+                    << body.position().x << ',' << body.position().y << ','
+                    << body.velocity().x << ',' << body.velocity().y << ','
+                    << energy << ',' << momentum << '\n';
+            }
+        });
+    });
+    writer.close();
     double ms =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-    if (out.is_open()) {
-        out.flush();
-        if (!out)
-            throw std::runtime_error("CSV write failed");
-    }
     std::cout << std::setprecision(10) << scenario << " " << method
-              << " bodies=" << s.bodies().size() << " steps=" << steps << " time=" << s.time()
-              << " energy_error=" << s.energyError() << " momentum=" << s.momentum().norm()
-              << " COM=" << s.centerOfMass().norm() << '\n';
+              << " bodies=" << sim.bodies().size() << " steps=" << steps << " time=" << sim.time()
+              << " energy_error=" << sim.energyError() << " momentum=" << sim.momentum().norm()
+              << " COM=" << sim.centerOfMass().norm() << '\n';
     if (benchmark)
         std::cout << "elapsed_ms=" << ms << " steps_per_second=" << steps * 1000 / ms
                   << " csv=" << (!csv.empty()) << '\n';

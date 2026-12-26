@@ -1,27 +1,23 @@
-# Framework architecture
+# Thiết kế PhysicsLab
 
-The intended product is a C++17 foundation for constructing physical simulation experiments. The three named modules demonstrate it. The derivation runs from physical laws to differential equations, from state and discretization to compatible solvers, and from an assembled experiment to observables and figures. See [FRAMEWORK](FRAMEWORK.md) for executable extension examples and contracts.
+![Các lớp chính của hai thí nghiệm](uml/overview.svg)
 
-```mermaid
-flowchart TD
-  Q[Physical question and assumptions] --> D[Differential equation, initial and boundary conditions]
-  D --> S[Typed state and numerical family]
-  S --> E[Reusable core experiment wrapper]
-  M[User-defined law / force / contact] --> E
-  E --> O[Typed const observer / diagnostic]
-  O --> CSV[CSV / numerical checks]
-  O --> V[Optional SFML view + FigureRunner]
-  V --> PNG[Actual PNG frames / MP4]
-```
+Tên in nghiêng chỉ lớp trừu tượng. Tam giác rỗng hướng về lớp cơ sở. Hình thoi đặc nằm ở phía sở hữu. Sơ đồ tập trung vào các lớp tham gia hai bài toán chính. Hai chương trình dòng lệnh gọi hàm tự do `runSteps` và dùng `CsvWriter` để lưu kết quả.
 
-`Experiment` is the common lifecycle interface, not a universal physical state. All family wrappers implement it. `SimulationClock` checks dt and time advancement. `runSteps` can operate through lifecycle or call an observer with the actual concrete const state. `frameStepTarget` is shared by both existing graphics export paths.
+## Con lắc kép
 
-- `OdeExperiment` owns a numerical strategy, shares an immutable `DynamicalSystem`, and owns one or more real state trajectories. Euler/RK4 work for compatible first-order ODEs. All trajectories commit together. ChaosLab composes this wrapper and provides pendulum/Lorenz-specific diagnostics and CSV.
-- `MechanicalExperiment` owns bodies, a `ConservativeSystem` and a `MechanicalIntegrator`. `MechanicalEuler` and `VelocityVerlet` are not tied to Newtonian gravity. GravLab supplies `GravityModel` and body presets. `Body2D` is also composed into spring `Particle`, sharing validated mass/position/velocity while preserving pin semantics.
-- `SpringExperiment` owns a `SpringProblem`, evolving body, substepped solver, clock and an arbitrary-length contact pointer view into owned colliders. SoftLab constructs rope/sheet/spring data, built-in forces and preset colliders. New topologies, force laws and colliders are assembled by application code.
+![Mô hình và bộ giải ODE](uml/ode.svg)
 
-The public `PhysicsLab::Core` target links standard C++ only; `core/PhysicsLab.hpp` includes its APIs. `framework_examples` links only that target and implements three outside-core extensions, independently checked against analytic solutions or explicit callback/contact invariants. `framework_oscillator` additionally links `physics_figures`, provides a new ODE/view and uses the shared figure exporter without adding a module branch.
+`ChaosSimulation` giữ một `OdeExperiment` và bổ sung phép đo khoảng cách giữa hai đầu mút. Bộ giải nhận một tham chiếu đến phương trình. Khi đổi từ Euler sang RK4, cách tính đạo hàm và ý nghĩa bốn biến trạng thái vẫn như cũ.
 
-`graphics/FigureRunner.hpp` is the optional generic view/step/export driver. Existing `app/FigureRunner.hpp` is a compatibility include. The default preset views remain specialized scientific observations with fixed scales; a new observable needs an appropriate view/observer, not automatic reuse of an unrelated plot.
+## Ba vật thể
 
-State candidates and callback result validation protect tested failure paths. They do not sandbox user C++ or roll back external side effects. Position-only conservative Verlet and planar discrete spring contacts are explicit family limits. Custom physics still needs independent numerical acceptance checks. No future phase, plugin loader or universal PDE engine is introduced.
+![Cơ học phẳng](uml/mechanics.svg)
+
+`GravitySimulation` kế thừa `MechanicalExperiment` để dùng trực tiếp các phép đo năng lượng và động lượng. `GravityModel` tính gia tốc từng cặp từ cùng một tập vị trí. Velocity Verlet cập nhật mọi vị trí trước lần tính gia tốc thứ hai.
+
+## Một bước tính
+
+![Thứ tự gọi hàm sau mẫu đầu tiên](uml/sequence.svg)
+
+`runSteps` gọi hàm quan sát một lần trước vòng lặp. Trong mỗi bước, hai quỹ đạo con lắc được tính vào bản sao. Khi cả hai thành công, `OdeExperiment` đổi trạng thái và cập nhật đồng hồ. Hàm quan sát nhận tham chiếu const để ghi CSV.
